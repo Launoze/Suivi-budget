@@ -61,7 +61,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .app-title {
@@ -101,34 +101,58 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 9px;
     }
 
     .stat-card {
       background: var(--header-card);
       border: 1px solid #334155;
       border-radius: 12px;
-      padding: 9px 11px;
+      padding: 8px 11px;
+    }
+
+    .stat-card-net {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(30, 41, 59, 0.95);
+      border-color: #475569;
+      padding: 9px 12px;
     }
 
     .stat-label {
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       color: #94a3b8;
       text-transform: uppercase;
       letter-spacing: 0.03em;
       display: block;
+      font-weight: 600;
+    }
+
+    .stat-sublabel {
+      font-size: 0.7rem;
+      color: #64748b;
+      display: block;
+      margin-top: 1px;
     }
 
     .stat-value {
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 800;
       margin-top: 2px;
       display: block;
       font-variant-numeric: tabular-nums;
     }
 
+    .stat-card-net .stat-value {
+      font-size: 1.2rem;
+      margin-top: 0;
+    }
+
     .stat-value.debit { color: #fb7185; }
     .stat-value.credit { color: #34d399; }
+    .stat-value.neutral { color: #f8fafc; }
 
     /* Champ solde bancaire */
     .bank-box {
@@ -187,10 +211,7 @@
       border-radius: 10px;
       font-size: 0.82rem;
       font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      line-height: 1.35;
     }
 
     .status-banner.neutral {
@@ -636,6 +657,13 @@
         <span class="stat-label">Reste à encaisser</span>
         <span class="stat-value credit" id="remainingCredit">0,00 €</span>
       </div>
+      <div class="stat-card stat-card-net">
+        <div>
+          <span class="stat-label">Solde des opérations à pointer</span>
+          <span class="stat-sublabel">Reste à encaisser − Reste à prélever</span>
+        </div>
+        <span class="stat-value neutral" id="netRemaining">0,00 €</span>
+      </div>
     </div>
 
     <div class="bank-box">
@@ -647,7 +675,7 @@
     </div>
 
     <div class="status-banner neutral" id="statusBanner">
-      Saisissez votre solde bancaire pour vérifier la couverture des prélèvements.
+      Saisissez votre solde bancaire pour comparer avec le solde à pointer.
     </div>
   </header>
 

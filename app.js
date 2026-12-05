@@ -16,6 +16,7 @@
   const el = {
     remainingDebit: document.getElementById('remainingDebit'),
     remainingCredit: document.getElementById('remainingCredit'),
+    netRemaining: document.getElementById('netRemaining'),
     bankBalanceInput: document.getElementById('bankBalanceInput'),
     statusBanner: document.getElementById('statusBanner'),
     txList: document.getElementById('txList'),
@@ -62,6 +63,13 @@
       style: 'currency',
       currency: 'EUR'
     }).format(amount || 0);
+  }
+
+  function formatSignedEuro(amount) {
+    const val = Math.round((amount || 0) * 100) / 100;
+    if (val > 0) return `+${formatEuro(val)}`;
+    if (val < 0) return `−${formatEuro(Math.abs(val))}`;
+    return formatEuro(0);
   }
 
   function showToast(message) {
@@ -112,35 +120,44 @@
       }
     }
 
+    // Solde net des opérations à pointer (Crédits à venir − Débits à venir)
+    const netPending = Math.round((remCredit - remDebit) * 100) / 100;
+
     el.remainingDebit.textContent = formatEuro(remDebit);
     el.remainingCredit.textContent = formatEuro(remCredit);
+    el.netRemaining.textContent = formatSignedEuro(netPending);
+
+    if (netPending > 0) {
+      el.netRemaining.className = 'stat-value credit';
+    } else if (netPending < 0) {
+      el.netRemaining.className = 'stat-value debit';
+    } else {
+      el.netRemaining.className = 'stat-value neutral';
+    }
 
     const bankVal = parseAmount(state.bankBalance);
 
     if (isNaN(bankVal)) {
       el.statusBanner.className = 'status-banner neutral';
       el.statusBanner.textContent =
-        'Saisissez votre solde bancaire pour vérifier la couverture des prélèvements.';
+        'Saisissez votre solde bancaire pour comparer avec le solde à pointer.';
       return;
     }
 
-    const diffImmediate = bankVal - remDebit;
-    const diffWithCredits = bankVal - remDebit + remCredit;
+    // Solde final après passage de tous les débits et crédits restants
+    const finalProjected = Math.round((bankVal + netPending) * 100) / 100;
 
-    if (diffImmediate >= 0) {
+    if (finalProjected >= 0) {
       el.statusBanner.className = 'status-banner ok';
-      let msg = `Solde suffisant : il restera ${formatEuro(diffImmediate)} après prélèvements.`;
-      if (remCredit > 0) {
-        msg += ` (${formatEuro(diffWithCredits)} avec crédits à venir)`;
+      let msg = `Solde suffisant : il restera ${formatEuro(finalProjected)} après passage des opérations à pointer.`;
+      if (bankVal < remDebit && remCredit > 0) {
+        msg += ` (Veillez à ce que les crédits passent avant les ${formatEuro(remDebit)} de débits).`;
       }
       el.statusBanner.textContent = msg;
     } else {
       el.statusBanner.className = 'status-banner warn';
-      let msg = `Il manque ${formatEuro(Math.abs(diffImmediate))} pour couvrir les prélèvements restants.`;
-      if (remCredit > 0 && diffWithCredits >= 0) {
-        msg += ` Couvert dès réception des crédits (${formatEuro(diffWithCredits)}).`;
-      }
-      el.statusBanner.textContent = msg;
+      el.statusBanner.textContent =
+        `Solde insuffisant : il manque ${formatEuro(Math.abs(finalProjected))} pour couvrir le solde à pointer.`;
     }
   }
 
@@ -312,7 +329,7 @@
   function exportJson() {
     const payload = {
       app: 'Mon Suivi Fixe',
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       bankBalance: state.bankBalance,
       transactions: state.transactions
