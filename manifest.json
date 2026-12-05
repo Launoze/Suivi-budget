@@ -1,0 +1,20 @@
+{
+  "name": "Mon Suivi Fixe — Budget & Pointage",
+  "short_name": "Suivi Fixe",
+  "description": "Suivi mensuel des dépenses et recettes fixes avec pointage et vérification du solde bancaire.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0f172a",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

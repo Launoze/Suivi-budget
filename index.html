@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Suivi Fixe" />
+  <title>Mon Suivi Fixe — Budget &amp; Pointage</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --header-bg: #0f172a;
+      --header-card: #1e293b;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --debit: #e11d48;
+      --debit-bg: #ffe4e6;
+      --credit: #059669;
+      --credit-bg: #d1fae5;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --radius: 14px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      padding-bottom: calc(92px + var(--safe-bottom));
+    }
+
+    /* En-tête fixe */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--header-bg);
+      color: #ffffff;
+      padding: calc(12px + var(--safe-top)) 16px 14px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.22);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .app-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--header-card);
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Cartes de synthèse */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stat-card {
+      background: var(--header-card);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 9px 11px;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      display: block;
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-top: 2px;
+      display: block;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-value.debit { color: #fb7185; }
+    .stat-value.credit { color: #34d399; }
+
+    /* Champ solde bancaire */
+    .bank-box {
+      background: var(--header-card);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .bank-box label {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .bank-input-wrap {
+      display: flex;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 9px;
+      padding: 4px 9px;
+      width: 145px;
+    }
+
+    .bank-input-wrap:focus-within {
+      border-color: #60a5fa;
+    }
+
+    .bank-input-wrap input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: right;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bank-input-wrap span {
+      color: #94a3b8;
+      font-weight: 700;
+      margin-left: 4px;
+    }
+
+    /* Bannière diagnostic */
+    .status-banner {
+      margin-top: 9px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status-banner.neutral {
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+    }
+
+    .status-banner.ok {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .status-banner.warn {
+      background: rgba(244, 63, 94, 0.22);
+      color: #fda4af;
+      border: 1px solid rgba(251, 113, 133, 0.4);
+    }
+
+    /* Conteneur principal */
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 14px 14px 24px;
+    }
+
+    /* Filtres et actions de liste */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .filter-tabs {
+      display: flex;
+      background: #e2e8f0;
+      padding: 3px;
+      border-radius: 10px;
+    }
+
+    .filter-tab {
+      border: none;
+      background: transparent;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .filter-tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .reset-month-btn {
+      border: 1px solid #cbd5e1;
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Liste des opérations */
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tx-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      padding: 10px 12px 10px 8px;
+      gap: 10px;
+      transition: opacity 0.18s ease, background 0.18s ease;
+    }
+
+    .tx-item.checked {
+      background: var(--surface-muted);
+      opacity: 0.65;
+    }
+
+    .check-zone {
+      width: 44px;
+      height: 44px;
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .check-circle {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+      background: #fff;
+    }
+
+    .tx-item.checked .check-circle {
+      background: var(--credit);
+      border-color: var(--credit);
+      color: #fff;
+    }
+
+    .tx-info {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .tx-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-item.checked .tx-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .tx-meta {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .badge {
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.7rem;
+    }
+
+    .badge.debit {
+      background: var(--debit-bg);
+      color: var(--debit);
+    }
+
+    .badge.credit {
+      background: var(--credit-bg);
+      color: var(--credit);
+    }
+
+    .tx-right {
+      text-align: right;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tx-amount {
+      font-weight: 800;
+      font-size: 0.98rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tx-amount.debit { color: var(--debit); }
+    .tx-amount.credit { color: var(--credit); }
+
+    .tx-del {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 1.1rem;
+      padding: 6px;
+      cursor: pointer;
+      border-radius: 8px;
+    }
+
+    .tx-del:hover {
+      color: var(--debit);
+      background: var(--debit-bg);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      background: var(--surface);
+      border: 1px dashed #cbd5e1;
+      border-radius: var(--radius);
+      color: var(--text-muted);
+    }
+
+    /* Bouton flottant d'ajout */
+    .fab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 12px 16px calc(12px + var(--safe-bottom));
+      background: linear-gradient(to top, rgba(241, 245, 249, 0.98) 70%, rgba(241, 245, 249, 0));
+      display: flex;
+      justify-content: center;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    .fab-btn {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 568px;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 20px;
+      font-size: 1rem;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .fab-btn:active {
+      background: var(--primary-hover);
+      transform: scale(0.99);
+    }
+
+    /* Tiroirs (Modales Bottom Sheet) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .sheet {
+      background: var(--surface);
+      width: 100%;
+      max-width: 600px;
+      border-radius: 20px 20px 0 0;
+      padding: 18px 18px calc(22px + var(--safe-bottom));
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2);
+      animation: slideUp 0.2s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .sheet-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .close-btn {
+      border: none;
+      background: #f1f5f9;
+      color: var(--text);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    /* Sélecteur Débit / Crédit */
+    .type-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .type-btn {
+      padding: 12px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      font-weight: 800;
+      font-size: 0.95rem;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+
+    .type-btn.active-debit {
+      border-color: var(--debit);
+      background: var(--debit-bg);
+      color: var(--debit);
+    }
+
+    .type-btn.active-credit {
+      border-color: var(--credit);
+      background: var(--credit-bg);
+      color: var(--credit);
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .form-group input:focus {
+      border-color: var(--primary);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 10px;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    /* Boutons Import/Export */
+    .data-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .action-card-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .action-card-btn small {
+      display: block;
+      font-weight: 400;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      margin-top: 2px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 99px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      z-index: 100;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-top">
+      <h1 class="app-title">Mon Suivi Fixe</h1>
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="openDataModalBtn" title="Sauvegarde Import / Export">
+          Import / Export
+        </button>
+      </div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="stat-card">
+        <span class="stat-label">Reste à prélever</span>
+        <span class="stat-value debit" id="remainingDebit">0,00 €</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Reste à encaisser</span>
+        <span class="stat-value credit" id="remainingCredit">0,00 €</span>
+      </div>
+    </div>
+
+    <div class="bank-box">
+      <label for="bankBalanceInput">Solde bancaire actuel</label>
+      <div class="bank-input-wrap">
+        <input type="text" inputmode="decimal" id="bankBalanceInput" placeholder="0,00" autocomplete="off" />
+        <span>€</span>
+      </div>
+    </div>
+
+    <div class="status-banner neutral" id="statusBanner">
+      Saisissez votre solde bancaire pour vérifier la couverture des prélèvements.
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="toolbar">
+      <div class="filter-tabs" role="tablist">
+        <button type="button" class="filter-tab active" data-filter="all">Tout (<span id="countAll">0</span>)</button>
+        <button type="button" class="filter-tab" data-filter="pending">À pointer (<span id="countPending">0</span>)</button>
+        <button type="button" class="filter-tab" data-filter="checked">Pointés (<span id="countChecked">0</span>)</button>
+      </div>
+      <button type="button" class="reset-month-btn" id="resetMonthBtn">Nouveau mois</button>
+    </div>
+
+    <div class="tx-list" id="txList"></div>
+  </main>
+
+  <div class="fab-bar">
+    <button type="button" class="fab-btn" id="openAddModalBtn">
+      + Ajouter une opération fixe
+    </button>
+  </div>
+
+  <!-- Tiroir Ajout / Modification -->
+  <div class="modal-backdrop" id="txModal">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="txModalTitle">Nouvelle opération fixe</h2>
+        <button type="button" class="close-btn" id="closeTxModalBtn">&times;</button>
+      </div>
+
+      <form id="txForm">
+        <input type="hidden" id="txId" />
+        <div class="type-toggle">
+          <button type="button" class="type-btn active-debit" id="btnTypeDebit" data-type="debit">
+            Débit (−)
+          </button>
+          <button type="button" class="type-btn" id="btnTypeCredit" data-type="credit">
+            Crédit (+)
+          </button>
+        </div>
+
+        <div class="form-group">
+          <label for="txLabel">Libellé</label>
+          <input type="text" id="txLabel" placeholder="Ex : Loyer, Salaire, EDF, Internet..." required />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="txAmount">Montant (€)</label>
+            <input type="text" inputmode="decimal" id="txAmount" placeholder="0,00" required />
+          </div>
+          <div class="form-group">
+            <label for="txDay">Jour du mois</label>
+            <input type="number" inputmode="numeric" id="txDay" min="1" max="31" placeholder="Ex: 5" />
+          </div>
+        </div>
+
+        <button type="submit" class="submit-btn">Enregistrer</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Tiroir Import / Export JSON & CSV -->
+  <div class="modal-backdrop" id="dataModal">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title">Sauvegarde &amp; Transfert</h2>
+        <button type="button" class="close-btn" id="closeDataModalBtn">&times;</button>
+      </div>
+
+      <div class="data-actions">
+        <button type="button" class="action-card-btn" id="exportJsonBtn">
+          <div>
+            Exporter une sauvegarde (.json)
+            <small>Enregistre toutes vos opérations et votre solde sur votre téléphone</small>
+          </div>
+          <span>&darr;</span>
+        </button>
+
+        <button type="button" class="action-card-btn" id="importJsonTriggerBtn">
+          <div>
+            Importer une sauvegarde (.json)
+            <small>Restaure vos données depuis un fichier .json précédent</small>
+          </div>
+          <span>&uarr;</span>
+        </button>
+        <input type="file" id="importJsonInput" accept=".json,application/json" style="display: none;" />
+
+        <button type="button" class="action-card-btn" id="exportCsvBtn">
+          <div>
+            Exporter pour Excel / Calc (.csv)
+            <small>Télécharge un tableau compatible avec vos tableurs</small>
+          </div>
+          <span>&darr;</span>
+        </button>
+
+        <button type="button" class="action-card-btn" id="loadSampleBtn">
+          <div>
+            Charger un exemple de budget
+            <small>Ajoute quelques lignes types pour tester l'application</small>
+          </div>
+          <span>+</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
